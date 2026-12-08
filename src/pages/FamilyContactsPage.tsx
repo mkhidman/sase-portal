@@ -88,6 +88,7 @@ export function FamilyContactsPage() {
   } = useData()
   const canManage = user?.role === 'superadmin'
   const [search, setSearch] = useState('')
+  const [onlyIncomplete, setOnlyIncomplete] = useState(false)
   const [familyOpen, setFamilyOpen] = useState(false)
   const [familyForm, setFamilyForm] = useState<Family>(EMPTY_FAMILY)
   const [memberDrafts, setMemberDrafts] = useState<MemberDraft[]>([])
@@ -112,6 +113,7 @@ export function FamilyContactsPage() {
   const jamaahMap = useMemo(() => new Map(jamaah.map((item) => [item.id, item])), [jamaah])
   const familyMap = useMemo(() => new Map(families.map((item) => [item.id, item])), [families])
   const membershipByJamaah = useMemo(() => new Map(familyMembers.map((item) => [item.jamaahId, item])), [familyMembers])
+  const jamaahWithGuardian = useMemo(() => new Set(guardianContacts.map((item) => item.jamaahId)), [guardianContacts])
 
   const accessibleFamilies = useMemo(() => families.filter((family) => {
     const members = familyMembers.filter((item) => item.familyId === family.id)
@@ -131,10 +133,11 @@ export function FamilyContactsPage() {
     const query = search.trim().toLowerCase()
     return pageJamaah
       .filter((item) => !query || [item.fullName, item.phone, item.censusCategory].join(' ').toLowerCase().includes(query))
+      .filter((item) => !onlyIncomplete || !membershipByJamaah.has(item.id) || !jamaahWithGuardian.has(item.id))
       .sort((a, b) => a.fullName.localeCompare(b.fullName, 'id'))
-  }, [pageJamaah, search])
+  }, [jamaahWithGuardian, membershipByJamaah, onlyIncomplete, pageJamaah, search])
 
-  const contactPagination = usePagination(contactRows, search)
+  const contactPagination = usePagination(contactRows, `${search}|${onlyIncomplete}`)
   const familyPagination = usePagination(visibleFamilies, search)
 
   /** Anggota yang boleh dilihat pengguna ini. Dipakai bersama tabel ringkas dan modal detail. */
@@ -452,7 +455,7 @@ export function FamilyContactsPage() {
       </article>
 
       <article className="card family-section">
-        <div className="card-heading"><div><h2>Data Warga dan Wali</h2><p>Wali dipilih dari data warga. Nomor warga diprioritaskan; jika kosong, sistem menggunakan nomor wali utama yang tertaut.</p></div></div>
+        <div className="card-heading"><div><h2>Data Warga dan Wali</h2><p>Wali dipilih dari data warga. Nomor warga diprioritaskan; jika kosong, sistem menggunakan nomor wali utama yang tertaut.</p></div><label className="simple-checkbox"><input type="checkbox" checked={onlyIncomplete} onChange={(event) => setOnlyIncomplete(event.target.checked)} /> Hanya yang belum lengkap</label></div>
         <div className="table-wrap guardian-table">
           <table role="table">
             <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Warga</th><th scope="col" role="columnheader">Kontak Utama</th><th scope="col" role="columnheader">Aksi</th></tr></thead>
@@ -460,13 +463,21 @@ export function FamilyContactsPage() {
               {contactPagination.pageItems.map((person) => {
                 const preferred = preferredContactForJamaah(person, guardianContacts, jamaah)
                 const waNumber = preferred ? normalizeWhatsappNumber(preferred.phone) : ''
+                const noFamily = !membershipByJamaah.has(person.id)
+                const noGuardian = !jamaahWithGuardian.has(person.id)
                 return (
                   <tr role="row" key={person.id}>
                     <td role="cell" data-cell="primary">
                       <button className="person-detail-button" type="button" onClick={() => setDetailPerson(person)} title={`Lihat detail ${person.fullName}`}>
                         <Person name={person.fullName} meta={`${person.gender} · ${person.censusCategory}`} />
                       </button>
-                      {!person.active ? <span className="badge danger">Nonaktif</span> : null}
+                      {!person.active || noFamily || noGuardian ? (
+                        <div className="badge-list row-badges">
+                          {!person.active ? <span className="badge danger">Nonaktif</span> : null}
+                          {noFamily ? <span className="badge warning">Tanpa keluarga</span> : null}
+                          {noGuardian ? <span className="badge warning">Tanpa wali</span> : null}
+                        </div>
+                      ) : null}
                     </td>
                     <td role="cell" data-label="Kontak utama">{preferred ? <><strong>{preferred.name}</strong><div className="table-subtle">{preferred.relationship} · {preferred.phone}</div></> : <span className="badge warning">Belum ada kontak</span>}</td>
                     <td role="cell" data-label="Aksi" data-cell="full">
@@ -478,7 +489,7 @@ export function FamilyContactsPage() {
                   </tr>
                 )
               })}
-              {!contactRows.length ? <tr role="row"><td role="cell" colSpan={3}><div className="empty-state">Tidak ada warga yang sesuai pencarian.</div></td></tr> : null}
+              {!contactRows.length ? <tr role="row"><td role="cell" colSpan={3}><div className="empty-state">{onlyIncomplete ? 'Semua warga sudah punya keluarga dan wali.' : 'Tidak ada warga yang sesuai pencarian.'}</div></td></tr> : null}
             </tbody>
           </table>
         </div>

@@ -1,5 +1,11 @@
 ## Belum dirilis
 
+- **Warga yang belum terikat keluarga atau wali kini terbaca langsung dari daftarnya**, tanpa membuka detail satu per satu: tabel Data Warga dan Wali menampilkan lencana **Tanpa keluarga** dan **Tanpa wali**, dan centang **Hanya yang belum lengkap** menyaring daftarnya beserta hitungan di kaki tabel.
+- Sebelum ini tidak ada penanda sama sekali. Lencana **Belum ada kontak** yang sudah ada menjawab pertanyaan lain: ia hanya menyala ketika warga tidak punya nomor sendiri **dan** tidak punya wali bernomor, jadi warga yang nomornya terisi tapi belum masuk keluarga manapun tampil persis seperti yang sudah lengkap. Kartu statistik "Warga Terhubung" memberi angkanya, tidak pernah namanya.
+- Keduanya dibaca dari data yang sudah ada di halaman: `membershipByJamaah` untuk keluarga, dan satu `Set` baru dari `guardianContacts` untuk wali. Tidak ada kueri, tabel, atau kolom baru.
+- Lencananya dibungkus `.row-badges` yang lebih kecil dari `.badge` umum dan berjarak dari baris di atasnya. Aturannya sengaja dibatasi pada tabel itu — `.badge` dipakai di hampir seluruh halaman dan mengecilkannya di satu tempat akan mengecilkannya di semua tempat.
+- Untuk Admin kelas, tabel ini hanya memuat warga dari kelas yang diampunya, jadi saringan ini tidak pernah menampilkan warga di luar itu. Hitungan lengkapnya hanya terlihat oleh Superadmin.
+
 - **Halaman Laporan Pencapaian KBM** (`/laporan-kbm`), menggantikan penyusunan manual tiap bulan untuk pertemuan dengan orang tua: per kelas pembinaan generus ditampilkan jumlah pertemuan, grafik batang kehadiran tiap generus, dan rata-rata kelas. Bisa diekspor PDF dan diterbitkan sebagai tautan publik.
 - **Penyebut persentase adalah sesi yang nama generusnya tercatat, bukan jumlah pertemuan kelas.** Generus yang baru masuk pertengahan bulan tidak hadir pada sesi sebelum ia terdaftar; menghitungnya sebagai mangkir tidak memunculkan error apa pun, hanya angka yang jauh lebih buruk dari kenyataan — dan angka itu dibacakan di depan orang tuanya. Aturannya ada di `src/lib/kbmReport.ts` beserta tesnya.
 - Daftar generus memakai potret akhir bulan (`jamaahSnapshotsAsOfDate`), jadi yang naik kelas sesudahnya tetap muncul di kelas lamanya pada laporan bulan itu.

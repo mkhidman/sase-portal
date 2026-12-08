@@ -306,6 +306,8 @@ a { color: inherit; }
 .badge.danger { color: var(--danger); background: var(--danger-bg); }
 .badge.muted { color: #676e75; background: var(--surface-sunken); }
 .badge-list { display: flex; gap: 5px; flex-wrap: wrap; }
+.row-badges { margin-top: 6px; gap: 4px; }
+.row-badges .badge { padding: 2px 6px; font-size: 10px; font-weight: 700; }
 
 /* Census composition by gender */
 .composition { display: grid; gap: 15px; }
