@@ -9,7 +9,7 @@ import { feedbackError, feedbackFrom, feedbackInfo, feedbackOk, type Feedback } 
 import { useData } from '../contexts/DataContext'
 import { useAuth } from '../contexts/AuthContext'
 import { ATTENDANCE_LABELS, ATTENDANCE_OPTIONS, CENSUS_CATEGORIES, MATERIAL_LABELS } from '../lib/constants'
-import { ageFromBirthDate, attendanceCounts, formatDateTime, isMandatoryMaterial, localIsoDate, materialDisplayName } from '../lib/utils'
+import { ageFromBirthDate, attendanceCounts, formatDateTime, localIsoDate, materialDisplayName } from '../lib/utils'
 import type { AttendanceSession, AttendanceStatus, Gender, MaterialType } from '../types/domain'
 import { loadAttendanceDraft, removeAttendanceDraft, saveAttendanceDraft } from '../lib/offline'
 import { isGeneralAttendanceBreakdownDay } from '../lib/generalAttendance'
@@ -324,7 +324,6 @@ export function AttendancePage() {
     <>
       <PageHeader
         title="Absensi Kelas"
-        description="Status awal seluruh peserta adalah Alpa. Ubah hanya yang Hadir, Izin, atau Sakit."
         actions={<button className={`button ${offlineHold ? 'outline' : 'primary'}`} disabled={saveBlocked} onClick={() => void submit()}>{offlineHold ? <WifiOff size={16} /> : unsentAfterReconnect ? <CloudUpload size={16} /> : <Save size={16} />} {saveLabel}</button>}
       />
 
@@ -360,14 +359,6 @@ export function AttendancePage() {
             <button className="button primary small" type="button" disabled={saveBlocked} onClick={() => void submit()}>Kirim sekarang</button>
           </div>
         ) : null}
-
-        <div className={`notice ${isMandatoryMaterial(materialType) ? 'warning-notice' : ''}`}>
-          {isMandatoryMaterial(materialType)
-            ? `${materialDisplayName(materialType, materialName)} dipantau per bulan. Peserta yang hadir dan memenuhi kategori akan otomatis ditandai tuntas.`
-            : 'Materi reguler hanya dicatat pada rekap sesi dan tidak masuk target Hasda/ASAD.'}
-        </div>
-
-        {isGeneral ? <div className="notice info-notice">Khusus Pengajian Umum hari Senin dan Rabu, seluruh status Hadir, Izin, Sakit, dan Alpa dari kategori Pra Remaja, Remaja, dan Usia Nikah otomatis disalin ke rekap kelas Pra Remaja, Remaja, dan Pra Nikah. Hari lain hanya tersimpan sebagai Pengajian Umum.</div> : null}
 
         <div className="attendance-toolbar">
           <div className="button-row"><button className="button soft small" disabled={periodClosed || futureDate || generatedReadOnly || !genderMembers.length} onClick={() => setAll('present')}>Semua {genderFilter === 'all' ? '' : genderFilter} Hadir</button><button className="button outline small" disabled={periodClosed || futureDate || generatedReadOnly || !genderMembers.length} onClick={() => setAll('absent')}>Reset ke Alpa</button></div>

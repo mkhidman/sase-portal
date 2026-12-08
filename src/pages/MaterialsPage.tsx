@@ -122,9 +122,8 @@ export function MaterialsPage() {
 
   return (
     <>
-      <PageHeader title="Ketuntasan Hasda & ASAD" description="Ketuntasan bulanan dipantau terpisah dari status kehadiran sesi." />
+      <PageHeader title="Ketuntasan Hasda & ASAD" />
       {periodClosed ? <div className="notice danger-notice">Periode bulan ini sudah ditutup. Ketuntasan hanya dapat dilihat.</div> : null}
-      <div className="notice"><strong>Hasda:</strong> Pra Remaja, Remaja, Pra Nikah, Menikah, Duda & Janda. <strong>ASAD:</strong> Caberawit Kelas A–C, Pra Remaja, Remaja, Pra Nikah, Menikah, Duda & Janda.</div>
       <article className="card">
         <div className="material-filters">
           <label>Bulan<MonthField value={month} onChange={setMonth} /></label>

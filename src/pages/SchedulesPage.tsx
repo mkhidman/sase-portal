@@ -200,7 +200,7 @@ export function SchedulesPage() {
 
   return (
     <>
-      <PageHeader title="Jadwal Pengajian" description="Kalender jadwal per bulan beserta jadwal lewat yang absensinya belum diisi. Admin hanya dapat menambahkan jadwal untuk kelas yang diampunya." actions={<button className="button primary" disabled={!visibleClasses.length} onClick={() => openCreate()}><CalendarPlus size={16} /> Tambah Jadwal</button>} />
+      <PageHeader title="Jadwal Pengajian" actions={<button className="button primary" disabled={!visibleClasses.length} onClick={() => openCreate()}><CalendarPlus size={16} /> Tambah Jadwal</button>} />
       <InlineMessage value={message} />
 
       {missed.length ? (

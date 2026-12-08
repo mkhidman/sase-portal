@@ -1,5 +1,9 @@
 ## Belum dirilis
 
+- **Kalimat pengantar dan kotak keterangan dihapus** di tiga halaman atas permintaan pemakainya. Jadwal Pengajian kehilangan kalimat di bawah judul; Absensi Kelas kehilangan empat teks (status awal Alpa, materi reguler, pemantauan bulanan Hasda/ASAD, dan penyalinan otomatis Pengajian Umum Senin/Rabu); Ketuntasan Hasda & ASAD kehilangan kalimat di bawah judul beserta kotak daftar kategorinya.
+- Blok notice materi di Absensi Kelas dihapus seluruhnya, bukan hanya teksnya: isinya adalah ternary dua cabang, dan membuang salah satu teks saja menyisakan kotak kosong yang tetap terender. `isMandatoryMaterial` jadi menganggur di berkas itu dan ikut dilepas dari importnya; fungsinya sendiri masih dipakai di tempat lain.
+- Yang hilang hanya penjelasan di layar — seluruh aturannya tetap berjalan. Penyalinan otomatis Pengajian Umum Senin/Rabu, penandaan tuntas Hasda/ASAD, dan batasan Admin yang hanya boleh menjadwalkan kelas yang diampunya kini berlaku tanpa satu pun keterangan yang memberitahukannya.
+
 - **Warga yang belum terikat keluarga atau wali kini terbaca langsung dari daftarnya**, tanpa membuka detail satu per satu: tabel Data Warga dan Wali menampilkan lencana **Tanpa keluarga** dan **Tanpa wali**, dan centang **Hanya yang belum lengkap** menyaring daftarnya beserta hitungan di kaki tabel.
 - Sebelum ini tidak ada penanda sama sekali. Lencana **Belum ada kontak** yang sudah ada menjawab pertanyaan lain: ia hanya menyala ketika warga tidak punya nomor sendiri **dan** tidak punya wali bernomor, jadi warga yang nomornya terisi tapi belum masuk keluarga manapun tampil persis seperti yang sudah lengkap. Kartu statistik "Warga Terhubung" memberi angkanya, tidak pernah namanya.
 - Keduanya dibaca dari data yang sudah ada di halaman: `membershipByJamaah` untuk keluarga, dan satu `Set` baru dari `guardianContacts` untuk wali. Tidak ada kueri, tabel, atau kolom baru.
