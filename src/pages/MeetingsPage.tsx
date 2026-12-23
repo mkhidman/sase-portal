@@ -2,11 +2,13 @@ import { CalendarDays, CircleAlert, ClipboardList, FileText, ListChecks, Pencil,
 import { useMemo, useState } from 'react'
 import { Modal } from '../components/Modal'
 import { MONTH_LABELS } from '../components/MonthField'
+import { Pagination } from '../components/Pagination'
 import { useConfirm } from '../components/useConfirm'
 import { EmptyState, InlineMessage, PageHeader, StatCard } from '../components/UI'
 import { DateField } from '../components/DateField'
 import { useAuth } from '../contexts/AuthContext'
 import { useData } from '../contexts/DataContext'
+import { usePagination } from '../hooks/usePagination'
 import { feedbackFrom, feedbackOk, type Feedback } from '../lib/feedback'
 import { relativeDayLabel } from '../lib/calendar'
 import { downloadMeetingPdf } from '../lib/meetingPdf'
@@ -57,6 +59,7 @@ export function MeetingsPage() {
   const [header, setHeader] = useState<{ id: string; title: string; meetingDate: string }>({ id: '', title: '', meetingDate: '' })
   const [topicDrafts, setTopicDrafts] = useState<TopicDraft[]>([])
   const [picFilter, setPicFilter] = useState('')
+  const [detailMeeting, setDetailMeeting] = useState<Meeting | null>(null)
   const { confirm, dialog: confirmDialog } = useConfirm()
 
   const today = localIsoDate()
@@ -87,6 +90,18 @@ export function MeetingsPage() {
     () => [...meetings].sort((a, b) => b.meetingDate.localeCompare(a.meetingDate)),
     [meetings],
   )
+  const meetingPagination = usePagination(sortedMeetings, '')
+
+  /** Bahasan beserta tugasnya, urut seperti saat diisi. Dipakai modal detail dan ekspor PDF. */
+  function topicsOf(meetingId: string) {
+    return meetingTopics
+      .filter((item) => item.meetingId === meetingId)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((topic) => ({
+        topic,
+        tasks: meetingTasks.filter((task) => task.topicId === topic.id).sort((a, b) => a.sortOrder - b.sortOrder),
+      }))
+  }
 
   function openCreate() {
     setHeader({ id: `new-${crypto.randomUUID()}`, title: '', meetingDate: today })
@@ -96,18 +111,12 @@ export function MeetingsPage() {
   }
 
   function openEdit(meeting: Meeting) {
-    const topics = meetingTopics
-      .filter((item) => item.meetingId === meeting.id)
-      .sort((a, b) => a.sortOrder - b.sortOrder)
     setHeader({ id: meeting.id, title: meeting.title, meetingDate: meeting.meetingDate })
-    setTopicDrafts(topics.map((topic) => ({
+    setTopicDrafts(topicsOf(meeting.id).map(({ topic, tasks }) => ({
       id: topic.id,
       problem: topic.problem,
       solution: topic.solution,
-      tasks: meetingTasks
-        .filter((task) => task.topicId === topic.id)
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((task) => ({ id: task.id, task: task.task, picJamaahId: task.picJamaahId, dueDate: task.dueDate, doneAt: task.doneAt, doneBy: task.doneBy })),
+      tasks: tasks.map((task) => ({ id: task.id, task: task.task, picJamaahId: task.picJamaahId, dueDate: task.dueDate, doneAt: task.doneAt, doneBy: task.doneBy })),
     })))
     setModalError(null)
     setOpen(true)
@@ -186,24 +195,18 @@ export function MeetingsPage() {
   }
 
   function exportMeetingPdf(meeting: Meeting) {
-    const topics = meetingTopics
-      .filter((item) => item.meetingId === meeting.id)
-      .sort((a, b) => a.sortOrder - b.sortOrder)
     downloadMeetingPdf({
       title: meeting.title,
       dateLabel: formatDate(meeting.meetingDate),
-      topics: topics.map((topic) => ({
+      topics: topicsOf(meeting.id).map(({ topic, tasks }) => ({
         problem: topic.problem,
         solution: topic.solution,
-        tasks: meetingTasks
-          .filter((task) => task.topicId === topic.id)
-          .sort((a, b) => a.sortOrder - b.sortOrder)
-          .map((task) => ({
-            task: task.task,
-            pic: jamaahMap.get(task.picJamaahId)?.fullName ?? 'Warga tidak ditemukan',
-            dueLabel: task.dueDate ? formatDate(task.dueDate) : '',
-            done: Boolean(task.doneAt),
-          })),
+        tasks: tasks.map((task) => ({
+          task: task.task,
+          pic: jamaahMap.get(task.picJamaahId)?.fullName ?? 'Warga tidak ditemukan',
+          dueLabel: task.dueDate ? formatDate(task.dueDate) : '',
+          done: Boolean(task.doneAt),
+        })),
       })),
     }, `notulensi-${meeting.meetingDate}-${meeting.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'musyawarah'}.pdf`)
   }
@@ -275,73 +278,107 @@ export function MeetingsPage() {
       </article>
 
       <article className="card">
-        <div className="card-heading"><div><h2>Daftar Notulensi</h2><p>Terbaru di atas. Tugas juga dapat dicentang atau dibatalkan dari sini, dan tiap notulensi bisa diekspor jadi PDF untuk dibagikan.</p></div></div>
-        <div className="meeting-list">
-          {sortedMeetings.map((meeting) => {
-            const summary = meetingSummary(meeting.id, meetingTopics, meetingTasks)
-            const closed = isPeriodClosed(meeting.meetingDate.slice(0, 7))
-            const topics = meetingTopics.filter((item) => item.meetingId === meeting.id).sort((a, b) => a.sortOrder - b.sortOrder)
-            const dayLabel = relativeDayLabel(meeting.meetingDate, today)
-            return (
-              <section className={`meeting-card ${meeting.meetingDate === today ? 'is-today' : ''}`} key={meeting.id}>
-                <header>
-                  <div className="meeting-date-chip" aria-hidden="true">
-                    <strong>{meeting.meetingDate.slice(8)}</strong>
-                    <small>{MONTH_LABELS[Number(meeting.meetingDate.slice(5, 7)) - 1]}</small>
-                  </div>
-                  <div className="meeting-card-title">
-                    <span className={`badge ${meeting.meetingDate === today ? 'success' : 'muted'}`}>{dayLabel}</span>
-                    <strong>{meeting.title}</strong>
-                    <small>{formatDate(meeting.meetingDate)} · {summary.topicCount} bahasan · {summary.doneCount} dari {summary.taskCount} tugas selesai</small>
-                  </div>
-                  <div className="meeting-card-actions">
-                    {closed ? <span className="badge muted">Periode ditutup</span> : null}
-                    <button className="icon-button" onClick={() => exportMeetingPdf(meeting)} aria-label={`Ekspor PDF notulensi ${meeting.title}`} title="Ekspor PDF"><FileText size={15} /></button>
-                    <button className="icon-button" disabled={closed} onClick={() => openEdit(meeting)} aria-label="Edit notulensi"><Pencil size={15} /></button>
-                    <button className="icon-button danger-icon" disabled={closed} onClick={() => void removeMeetingRecord(meeting)} aria-label="Hapus notulensi"><Trash2 size={15} /></button>
-                  </div>
-                </header>
-                <div className="meeting-topics">
-                  {topics.map((topic) => {
-                    const tasks = meetingTasks.filter((item) => item.topicId === topic.id).sort((a, b) => a.sortOrder - b.sortOrder)
-                    return (
-                      <div className="meeting-topic" key={topic.id}>
-                        <p className="meeting-problem">{topic.problem}</p>
-                        <p className="meeting-solution">{topic.solution || 'Keputusan belum dicatat.'}</p>
-                        {tasks.length ? (
-                          <ul className="meeting-task-list">
-                            {tasks.map((task) => (
-                              <li key={task.id} className={task.doneAt ? 'done' : ''}>
-                                <label>
-                                  <input type="checkbox" checked={Boolean(task.doneAt)} onChange={() => void toggleTask(task)} />
-                                  <span>{task.task}</span>
-                                </label>
-                                <small>
-                                  {jamaahMap.get(task.picJamaahId)?.fullName ?? 'Warga tidak ditemukan'}
-                                  {task.dueDate ? ` · batas ${formatDate(task.dueDate)}` : ''}
-                                </small>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : <p className="muted-copy">Belum ada tugas untuk bahasan ini.</p>}
+        <div className="card-heading"><div><h2>Daftar Notulensi</h2><p>Terbaru di atas. Klik judulnya untuk membuka bahasan, keputusan, dan tugasnya.</p></div></div>
+        <div className="table-wrap">
+          <table role="table">
+            <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Musyawarah</th><th scope="col" role="columnheader">Bahasan</th><th scope="col" role="columnheader">Tugas</th><th scope="col" role="columnheader">Aksi</th></tr></thead>
+            <tbody role="rowgroup">
+              {meetingPagination.pageItems.map((meeting) => {
+                const summary = meetingSummary(meeting.id, meetingTopics, meetingTasks)
+                const closed = isPeriodClosed(meeting.meetingDate.slice(0, 7))
+                const isToday = meeting.meetingDate === today
+                return (
+                  <tr role="row" key={meeting.id}>
+                    <td role="cell" data-cell="primary">
+                      <button className="person-detail-button" type="button" onClick={() => setDetailMeeting(meeting)} title={`Lihat detail ${meeting.title}`}>
+                        <span className="meeting-row">
+                          <span className={`meeting-date-chip ${isToday ? 'is-today' : ''}`} aria-hidden="true">
+                            <strong>{meeting.meetingDate.slice(8)}</strong>
+                            <small>{MONTH_LABELS[Number(meeting.meetingDate.slice(5, 7)) - 1]}</small>
+                          </span>
+                          <span className="meeting-row-title">
+                            <strong>{meeting.title}</strong>
+                            <small>{relativeDayLabel(meeting.meetingDate, today)} · {formatDate(meeting.meetingDate)}</small>
+                          </span>
+                        </span>
+                      </button>
+                    </td>
+                    <td role="cell" data-label="Bahasan">{summary.topicCount}</td>
+                    <td role="cell" data-label="Tugas">{summary.taskCount ? `${summary.doneCount} dari ${summary.taskCount} selesai` : <span className="muted-copy">Tanpa tugas</span>}</td>
+                    <td role="cell" data-label="Aksi" data-cell="full">
+                      <div className="table-actions">
+                        {closed ? <span className="badge muted">Periode ditutup</span> : null}
+                        <button className="icon-button" onClick={() => exportMeetingPdf(meeting)} aria-label={`Ekspor PDF notulensi ${meeting.title}`} title="Ekspor PDF"><FileText size={15} /></button>
+                        <button className="icon-button" disabled={closed} onClick={() => openEdit(meeting)} aria-label={`Edit ${meeting.title}`}><Pencil size={15} /></button>
+                        <button className="icon-button danger-icon" disabled={closed} onClick={() => void removeMeetingRecord(meeting)} aria-label={`Hapus ${meeting.title}`}><Trash2 size={15} /></button>
                       </div>
-                    )
-                  })}
-                  {!topics.length ? <p className="muted-copy">Notulensi ini belum memuat bahasan.</p> : null}
-                </div>
-              </section>
-            )
-          })}
-          {!sortedMeetings.length ? (
-            <EmptyState
-              icon={<ClipboardList size={20} />}
-              title="Belum ada notulensi musyawarah"
-              description="Catat apa yang dibahas, keputusannya, dan tugas siapa supaya hasil musyawarah bisa ditagih pada pertemuan berikutnya."
-              action={<button className="button primary" type="button" onClick={openCreate}><Plus size={16} /> Tambah Notulensi</button>}
-            />
-          ) : null}
+                    </td>
+                  </tr>
+                )
+              })}
+              {!sortedMeetings.length ? (
+                <tr role="row"><td role="cell" colSpan={4}>
+                  <EmptyState
+                    icon={<ClipboardList size={20} />}
+                    title="Belum ada notulensi musyawarah"
+                    description="Catat apa yang dibahas, keputusannya, dan tugas siapa supaya hasil musyawarah bisa ditagih pada pertemuan berikutnya."
+                    action={<button className="button primary" type="button" onClick={openCreate}><Plus size={16} /> Tambah Notulensi</button>}
+                  />
+                </td></tr>
+              ) : null}
+            </tbody>
+          </table>
         </div>
+        <Pagination page={meetingPagination.page} pageSize={meetingPagination.pageSize} totalItems={sortedMeetings.length} onPageChange={meetingPagination.setPage} onPageSizeChange={meetingPagination.setPageSize} />
       </article>
+
+      <Modal
+        open={Boolean(detailMeeting)}
+        title="Detail Notulensi"
+        onClose={() => setDetailMeeting(null)}
+        wide
+      >
+        {detailMeeting ? (
+          <>
+            <div className="followup-modal-summary">
+              <strong>{detailMeeting.title}</strong>
+              <small>{relativeDayLabel(detailMeeting.meetingDate, today)} · {formatDate(detailMeeting.meetingDate)}</small>
+            </div>
+            <div className="meeting-topics">
+              {topicsOf(detailMeeting.id).map(({ topic, tasks }) => (
+                <div className="meeting-topic" key={topic.id}>
+                  <p className="meeting-problem">{topic.problem}</p>
+                  <p className="meeting-solution">{topic.solution || 'Keputusan belum dicatat.'}</p>
+                  {tasks.length ? (
+                    <ul className="meeting-task-list">
+                      {tasks.map((task) => (
+                        <li key={task.id} className={task.doneAt ? 'done' : ''}>
+                          <label>
+                            <input type="checkbox" checked={Boolean(task.doneAt)} onChange={() => void toggleTask(task)} />
+                            <span>{task.task}</span>
+                          </label>
+                          <small>
+                            {jamaahMap.get(task.picJamaahId)?.fullName ?? 'Warga tidak ditemukan'}
+                            {task.dueDate ? ` · batas ${formatDate(task.dueDate)}` : ''}
+                          </small>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <p className="muted-copy">Belum ada tugas untuk bahasan ini.</p>}
+                </div>
+              ))}
+              {!topicsOf(detailMeeting.id).length ? <p className="muted-copy">Notulensi ini belum memuat bahasan.</p> : null}
+            </div>
+            <div className="modal-inline-actions">
+              <button className="button danger" type="button" disabled={isPeriodClosed(detailMeeting.meetingDate.slice(0, 7))} onClick={() => { const target = detailMeeting; setDetailMeeting(null); void removeMeetingRecord(target) }}><Trash2 size={15} /> Hapus Notulensi</button>
+              <div>
+                <button className="button outline" type="button" onClick={() => exportMeetingPdf(detailMeeting)}><FileText size={15} /> Ekspor PDF</button>
+                <button className="button primary" type="button" disabled={isPeriodClosed(detailMeeting.meetingDate.slice(0, 7))} onClick={() => { const target = detailMeeting; setDetailMeeting(null); openEdit(target) }}><Pencil size={15} /> Edit Notulensi</button>
+              </div>
+            </div>
+          </>
+        ) : null}
+      </Modal>
 
       <Modal
         open={open}

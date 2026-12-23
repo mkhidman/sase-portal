@@ -1175,20 +1175,17 @@ textarea:focus { border-color: #8ea0b7; box-shadow: 0 0 0 3px rgba(26, 111, 213,
 .guardian-delete { margin-top: 14px; }
 
 /* Fase 23: notulensi musyawarah */
-.meeting-list { display: grid; gap: 18px; }
-.meeting-card { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); overflow: hidden; }
-.meeting-card.is-today { border-color: var(--success); }
-.meeting-card > header { display: flex; align-items: center; gap: 12px; padding: 13px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.meeting-date-chip { flex: 0 0 auto; display: grid; justify-items: center; gap: 1px; min-width: 48px; padding: 7px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-sunken); }
-.meeting-date-chip strong { font-size: var(--fs-2xl); line-height: 1.05; }
+.meeting-row { display: flex; align-items: center; gap: 11px; }
+.meeting-date-chip { flex: 0 0 auto; display: grid; justify-items: center; gap: 1px; min-width: 46px; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-sunken); }
+.meeting-date-chip strong { font-size: var(--fs-xl); line-height: 1.05; }
 .meeting-date-chip small { color: var(--muted); font-size: var(--fs-2xs); font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
-.meeting-card.is-today .meeting-date-chip { border-color: var(--success); color: var(--success); background: var(--success-bg); }
-.meeting-card.is-today .meeting-date-chip small { color: var(--success); }
-.meeting-card-title { flex: 1 1 auto; min-width: 0; display: grid; justify-items: start; gap: 4px; }
-.meeting-card-title strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-md); }
-.meeting-card-title small { color: var(--muted); font-size: var(--fs-2xs); }
-.meeting-card-actions { flex: 0 0 auto; display: flex; align-items: center; gap: 6px; align-self: flex-start; }
-.meeting-topics { display: grid; gap: 10px; padding: 11px; }
+.meeting-date-chip.is-today { border-color: var(--success); color: var(--success); background: var(--success-bg); }
+.meeting-date-chip.is-today small { color: var(--success); }
+.meeting-row-title { min-width: 0; display: grid; gap: 2px; }
+.meeting-row-title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); }
+.meeting-row-title small { color: var(--muted); font-size: var(--fs-2xs); }
+.person-detail-button:hover .meeting-row-title strong { color: var(--primary); text-decoration: underline; }
+.meeting-topics { display: grid; gap: 10px; }
 .meeting-topic { padding: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); }
 .meeting-problem { margin: 0 0 4px; font-size: var(--fs-sm); font-weight: 800; }
 .meeting-solution { margin: 0; color: var(--muted); font-size: var(--fs-xs); line-height: 1.5; }
@@ -1210,10 +1207,6 @@ textarea:focus { border-color: #8ea0b7; box-shadow: 0 0 0 3px rgba(26, 111, 213,
   .task-draft-row select, .task-draft-row .picker-field { grid-column: 1 / -1; }
   .meeting-task-list > li { align-items: flex-start; flex-direction: column; }
   .meeting-task-list > li > small { text-align: left; }
-  /* Tiga tombol aksi plus judul tidak muat sebaris di layar HP. */
-  .meeting-card > header { flex-wrap: wrap; }
-  .meeting-card-title { flex-basis: calc(100% - 60px); }
-  .meeting-card-actions { margin-left: 60px; }
 }
 
 @media (max-width: 1120px) {
