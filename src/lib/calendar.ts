@@ -1,4 +1,4 @@
-import { addMonths, format, getDay, getDaysInMonth, parseISO } from 'date-fns'
+import { addMonths, differenceInCalendarDays, format, getDay, getDaysInMonth, parseISO } from 'date-fns'
 
 export const WEEKDAY_LABELS = ['SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB', 'MIN']
 
@@ -33,4 +33,17 @@ export function formatTimeRange(startTime: string, endTime: string): string {
   const clock = (value: string) => value.replace(':', '.')
   if (startTime && endTime) return `${clock(startTime)} - ${clock(endTime)} WIB`
   return `${clock(startTime || endTime)} WIB${startTime ? '' : ' (selesai)'}`
+}
+
+/**
+ * Penanda hari untuk daftar yang tanggalnya berdekatan: 'Hari ini' dan
+ * 'Kemarin' membedakan dua catatan lebih cepat daripada dua tanggal yang
+ * hanya beda satu angka.
+ */
+export function relativeDayLabel(date: string, today: string): string {
+  const diff = differenceInCalendarDays(parseISO(date), parseISO(today))
+  if (diff === 0) return 'Hari ini'
+  if (diff === -1) return 'Kemarin'
+  if (diff === 1) return 'Besok'
+  return diff < 0 ? `${-diff} hari lalu` : `${diff} hari lagi`
 }

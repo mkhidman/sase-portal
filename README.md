@@ -271,6 +271,8 @@ Setelah migration 001–022 aktif, jalankan `supabase/migrations/023_musyawarah.
 - Daftar **Tugas Belum Selesai** menghimpun tugas dari seluruh musyawarah, dapat disaring per penanggung jawab dan dicentang langsung. Batas tanggal terdekat di atas, yang lewat batas ditandai terlambat, yang tanpa batas tanggal di paling bawah.
 - Menyunting notulensi tidak menghapus centang "selesai" yang dibuat setelahnya.
 - Periode yang sudah ditutup mengunci isi notulensi bulan itu, tetapi tidak mengunci pencentangan tugasnya — tugas dari musyawarah bulan lalu masih dikerjakan bulan ini.
+- Tiap notulensi di **Daftar Notulensi** diawali chip tanggal besar beserta penanda **Hari ini** / **Kemarin** / **3 hari lalu**, dan notulensi hari ini dibingkai hijau — tanpa itu dua musyawarah yang berdekatan terbaca sama.
+- Tombol **Ekspor PDF** pada tiap notulensi mengunduh satu berkas berisi seluruh bahasan, keputusan, dan tugasnya (lengkap dengan penanggung jawab, batas tanggal, dan status) untuk dibagikan lewat WhatsApp. Tidak ada tautan publik untuk notulensi: isinya nama warga beserta tugasnya, bukan laporan yang memang ditujukan ke luar seperti Laporan KBM.
 - Seluruh menu terbatas untuk Superadmin, dan datanya ikut masuk backup JSON, cache offline, Realtime, serta Riwayat Aktivitas.
 - Modul Notulensi lama (fase 20) sudah dihapus permanen oleh migration 022; fase ini membuat modul baru, bukan memulihkan data lama.
 

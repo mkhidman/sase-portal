@@ -1,4 +1,4 @@
-import { approximateTextWidth, latinText, MARGIN, PAGE_HEIGHT, PAGE_WIDTH, PdfDocument } from './monthlyReportPdf.ts'
+import { approximateTextWidth, downloadPdfBytes, latinText, MARGIN, PAGE_HEIGHT, PAGE_WIDTH, PdfDocument } from './monthlyReportPdf.ts'
 import type { KbmClassReport } from './kbmReport.ts'
 
 export interface KbmReportPdfInput {
@@ -115,12 +115,5 @@ export function buildKbmReportPdfBytes(input: KbmReportPdfInput): Uint8Array {
 }
 
 export function downloadKbmReportPdf(input: KbmReportPdfInput, filename: string): void {
-  const bytes = buildKbmReportPdfBytes(input)
-  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
-  const url = URL.createObjectURL(new Blob([buffer], { type: 'application/pdf' }))
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  anchor.click()
-  URL.revokeObjectURL(url)
+  downloadPdfBytes(buildKbmReportPdfBytes(input), filename)
 }

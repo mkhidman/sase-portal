@@ -1,12 +1,15 @@
-import { CalendarDays, CircleAlert, ClipboardList, ListChecks, Pencil, Plus, Trash2, X } from 'lucide-react'
+import { CalendarDays, CircleAlert, ClipboardList, FileText, ListChecks, Pencil, Plus, Trash2, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Modal } from '../components/Modal'
+import { MONTH_LABELS } from '../components/MonthField'
 import { useConfirm } from '../components/useConfirm'
 import { EmptyState, InlineMessage, PageHeader, StatCard } from '../components/UI'
 import { DateField } from '../components/DateField'
 import { useAuth } from '../contexts/AuthContext'
 import { useData } from '../contexts/DataContext'
 import { feedbackFrom, feedbackOk, type Feedback } from '../lib/feedback'
+import { relativeDayLabel } from '../lib/calendar'
+import { downloadMeetingPdf } from '../lib/meetingPdf'
 import { meetingSummary, openMeetingTaskRows } from '../lib/meetingTasks'
 import { formatDate, localIsoDate } from '../lib/utils'
 import type { Meeting, MeetingTask, MeetingTopic } from '../types/domain'
@@ -182,6 +185,29 @@ export function MeetingsPage() {
     }
   }
 
+  function exportMeetingPdf(meeting: Meeting) {
+    const topics = meetingTopics
+      .filter((item) => item.meetingId === meeting.id)
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+    downloadMeetingPdf({
+      title: meeting.title,
+      dateLabel: formatDate(meeting.meetingDate),
+      topics: topics.map((topic) => ({
+        problem: topic.problem,
+        solution: topic.solution,
+        tasks: meetingTasks
+          .filter((task) => task.topicId === topic.id)
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((task) => ({
+            task: task.task,
+            pic: jamaahMap.get(task.picJamaahId)?.fullName ?? 'Warga tidak ditemukan',
+            dueLabel: task.dueDate ? formatDate(task.dueDate) : '',
+            done: Boolean(task.doneAt),
+          })),
+      })),
+    }, `notulensi-${meeting.meetingDate}-${meeting.title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'musyawarah'}.pdf`)
+  }
+
   async function toggleTask(task: MeetingTask) {
     try {
       await toggleMeetingTaskDone(task.id, !task.doneAt)
@@ -249,21 +275,28 @@ export function MeetingsPage() {
       </article>
 
       <article className="card">
-        <div className="card-heading"><div><h2>Daftar Notulensi</h2><p>Tugas juga dapat dicentang atau dibatalkan dari sini.</p></div></div>
+        <div className="card-heading"><div><h2>Daftar Notulensi</h2><p>Terbaru di atas. Tugas juga dapat dicentang atau dibatalkan dari sini, dan tiap notulensi bisa diekspor jadi PDF untuk dibagikan.</p></div></div>
         <div className="meeting-list">
           {sortedMeetings.map((meeting) => {
             const summary = meetingSummary(meeting.id, meetingTopics, meetingTasks)
             const closed = isPeriodClosed(meeting.meetingDate.slice(0, 7))
             const topics = meetingTopics.filter((item) => item.meetingId === meeting.id).sort((a, b) => a.sortOrder - b.sortOrder)
+            const dayLabel = relativeDayLabel(meeting.meetingDate, today)
             return (
-              <section className="meeting-card" key={meeting.id}>
+              <section className={`meeting-card ${meeting.meetingDate === today ? 'is-today' : ''}`} key={meeting.id}>
                 <header>
-                  <div>
+                  <div className="meeting-date-chip" aria-hidden="true">
+                    <strong>{meeting.meetingDate.slice(8)}</strong>
+                    <small>{MONTH_LABELS[Number(meeting.meetingDate.slice(5, 7)) - 1]}</small>
+                  </div>
+                  <div className="meeting-card-title">
+                    <span className={`badge ${meeting.meetingDate === today ? 'success' : 'muted'}`}>{dayLabel}</span>
                     <strong>{meeting.title}</strong>
                     <small>{formatDate(meeting.meetingDate)} · {summary.topicCount} bahasan · {summary.doneCount} dari {summary.taskCount} tugas selesai</small>
                   </div>
                   <div className="meeting-card-actions">
                     {closed ? <span className="badge muted">Periode ditutup</span> : null}
+                    <button className="icon-button" onClick={() => exportMeetingPdf(meeting)} aria-label={`Ekspor PDF notulensi ${meeting.title}`} title="Ekspor PDF"><FileText size={15} /></button>
                     <button className="icon-button" disabled={closed} onClick={() => openEdit(meeting)} aria-label="Edit notulensi"><Pencil size={15} /></button>
                     <button className="icon-button danger-icon" disabled={closed} onClick={() => void removeMeetingRecord(meeting)} aria-label="Hapus notulensi"><Trash2 size={15} /></button>
                   </div>

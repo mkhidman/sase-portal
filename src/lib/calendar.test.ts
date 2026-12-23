@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildMonthGrid, formatTimeRange, shiftMonth } from './calendar.ts'
+import { buildMonthGrid, formatTimeRange, relativeDayLabel, shiftMonth } from './calendar.ts'
 
 // Kalender ini Senin-pertama, sementara Date.getDay() Minggu-pertama. Kalau
 // pergeserannya salah, tanggalnya tetap lengkap dan tidak ada error -- hanya
@@ -35,4 +35,18 @@ test('formatTimeRange menyembunyikan jam pada jadwal yang tidak punya jam', () =
   assert.equal(formatTimeRange('', ''), '')
   assert.equal(formatTimeRange('19:30', '21:00'), '19.30 - 21.00 WIB')
   assert.equal(formatTimeRange('19:30', ''), '19.30 WIB')
+})
+
+// Perbandingan hari harus per tanggal kalender, bukan selisih 24 jam: dua
+// catatan yang hanya terpaut beberapa jam melewati tengah malam tetap harus
+// terbaca 'Kemarin', bukan 'Hari ini'.
+test('relativeDayLabel menamai hari di sekitar hari ini', () => {
+  assert.equal(relativeDayLabel('2026-12-23', '2026-12-23'), 'Hari ini')
+  assert.equal(relativeDayLabel('2026-12-22', '2026-12-23'), 'Kemarin')
+  assert.equal(relativeDayLabel('2026-12-24', '2026-12-23'), 'Besok')
+  assert.equal(relativeDayLabel('2026-12-20', '2026-12-23'), '3 hari lalu')
+  assert.equal(relativeDayLabel('2026-12-26', '2026-12-23'), '3 hari lagi')
+  // Lintas bulan dan lintas tahun.
+  assert.equal(relativeDayLabel('2026-11-30', '2026-12-01'), 'Kemarin')
+  assert.equal(relativeDayLabel('2025-12-31', '2026-01-01'), 'Kemarin')
 })

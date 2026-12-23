@@ -87,7 +87,7 @@ export function approximateTextWidth(text: string, fontSize: number): number {
   return latinText(text).length * fontSize * 0.49
 }
 
-function wrapText(value: unknown, width: number, fontSize: number, maxLines = 3): string[] {
+export function wrapText(value: unknown, width: number, fontSize: number, maxLines = 3): string[] {
   const words = latinText(value).split(/\s+/).filter(Boolean)
   if (!words.length) return ['']
   const lines: string[] = []
@@ -324,14 +324,16 @@ function buildMonthlyReportPdfBytes(input: MonthlyReportPdfInput): Uint8Array {
   return pdf.toBytes()
 }
 
-export function downloadMonthlyReportPdf(input: MonthlyReportPdfInput): void {
-  const bytes = buildMonthlyReportPdfBytes(input)
+export function downloadPdfBytes(bytes: Uint8Array, filename: string): void {
   const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
-  const blob = new Blob([buffer], { type: 'application/pdf' })
-  const url = URL.createObjectURL(blob)
+  const url = URL.createObjectURL(new Blob([buffer], { type: 'application/pdf' }))
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `laporan-bulanan-${input.month}.pdf`
+  anchor.download = filename
   anchor.click()
   URL.revokeObjectURL(url)
+}
+
+export function downloadMonthlyReportPdf(input: MonthlyReportPdfInput): void {
+  downloadPdfBytes(buildMonthlyReportPdfBytes(input), `laporan-bulanan-${input.month}.pdf`)
 }
